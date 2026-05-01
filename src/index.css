@@ -1,0 +1,42 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;600;800&family=JetBrains+Mono&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  
+  --color-primary: #FF3B5C; /* TikTok red-pink */
+  --color-secondary: #00F2EA; /* TikTok cyan */
+  --color-accent: #FFD700; /* Buzz yellow */
+  --color-dark: #000000;
+  --color-surface: #121212;
+}
+
+@layer base {
+  body {
+    @apply bg-black text-white font-sans antialiased;
+    overscroll-behavior-y: none;
+  }
+  
+  h1, h2, h3 {
+    @apply font-display font-bold;
+  }
+}
+
+@layer components {
+  .glass {
+    @apply bg-white/10 backdrop-blur-md border border-white/20;
+  }
+  
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  
+  .hide-scrollbar {
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+}

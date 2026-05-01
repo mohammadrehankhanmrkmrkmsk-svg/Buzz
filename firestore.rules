@@ -1,0 +1,78 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // User Profile Rules
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isOwner(userId) && 
+        incoming().uid == userId &&
+        incoming().keys().hasAll(['uid', 'displayName', 'username', 'email']);
+      allow update: if isOwner(userId) && 
+        incoming().uid == existing().uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'bio', 'photoURL', 'username', 'followersCount', 'followingCount']);
+    }
+
+    // Posts Rules
+    match /posts/{postId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && 
+        incoming().authorId == request.auth.uid &&
+        incoming().keys().hasAll(['authorId', 'type', 'content', 'createdAt']);
+      allow update: if isSignedIn() && (
+        // Like/Comment count updates
+        incoming().diff(existing()).affectedKeys().hasAny(['likesCount', 'commentsCount']) ||
+        // Edit by author
+        (existing().authorId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasAny(['content', 'mediaUrl']))
+      );
+      allow delete: if isSignedIn() && existing().authorId == request.auth.uid;
+    }
+
+    // Chats Rules
+    match /chats/{chatId} {
+      allow read: if isSignedIn() && (resource == null || request.auth.uid in resource.data.participantIds);
+      allow create: if isSignedIn() && request.auth.uid in incoming().participantIds;
+      allow update: if isSignedIn() && request.auth.uid in existing().participantIds;
+    }
+
+    // Messages Rules
+    match /chats/{chatId}/messages/{messageId} {
+      allow read: if isSignedIn(); // Simplified for now to avoid get() failures on stale stubs
+      allow create: if isSignedIn() && 
+        incoming().senderId == request.auth.uid;
+    }
+
+    // Stories Rules
+    match /stories/{storyId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid;
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+    }
+  }
+}

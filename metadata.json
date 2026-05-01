@@ -1,0 +1,13 @@
+{
+  "name": "Buzz",
+  "description": "An AI-powered social universe featuring a global feed, stories, real-time messaging, and multi-account support. Built with a premium Instagram-inspired aesthetic and smart AI enhancements.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "Social Media",
+    "Real-time Messaging",
+    "AI Content Generation"
+  ]
+}
